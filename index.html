@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MetaPeek | Live Social & SEO Card Debugger</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+        <!-- Header -->
+        <header class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-800 pb-6 mb-8">
+            <div>
+                <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-white">MetaPeek</h1>
+                <p class="text-slate-400 mt-1 text-sm sm:text-base">Inspect, debug, and generate Social & SEO link previews across Google, WhatsApp, Facebook, X, and LinkedIn.</p>
+            </div>
+            <div class="flex items-center gap-2 text-xs font-mono text-slate-400">
+                <span class="bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-md">100% Client-Side</span>
+            </div>
+        </header>
+
+        <!-- URL Fetch Bar -->
+        <section class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 sm:p-5 mb-8">
+            <form id="fetch-form" class="flex flex-col sm:flex-row gap-3">
+                <input
+                    type="url"
+                    id="url-input"
+                    placeholder="https://example.com"
+                    required
+                    class="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-colors"
+                />
+                <button
+                    type="submit"
+                    id="fetch-btn"
+                    class="px-6 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition-colors shrink-0"
+                >
+                    Fetch Metadata
+                </button>
+                <button
+                    type="button"
+                    id="load-demo-btn"
+                    class="px-4 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition-colors shrink-0"
+                >
+                    Load Example
+                </button>
+            </form>
+            <div class="flex items-center justify-between mt-3">
+                <p id="status-msg" class="text-xs text-slate-400">Enter any public URL above, or edit the fields manually below.</p>
+                <button type="button" id="toggle-paste-btn" class="text-xs font-medium text-indigo-400 hover:text-indigo-300">
+                    Paste raw HTML instead
+                </button>
+            </div>
+
+            <!-- Optional Raw HTML Paste Box -->
+            <div id="paste-box" class="hidden mt-4 pt-4 border-t border-slate-800">
+                <textarea
+                    id="raw-html-input"
+                    rows="4"
+                    placeholder="Paste your <head> HTML or <meta> tags here..."
+                    class="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs font-mono text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                ></textarea>
+                <div class="flex justify-end mt-2">
+                    <button
+                        type="button"
+                        id="parse-html-btn"
+                        class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors"
+                    >
+                        Parse HTML Tags
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Workspace -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <!-- Left Column: Editor, Audit, Generator -->
+            <div class="lg:col-span-5 space-y-6">
+                <!-- Live Metadata Editor -->
+                <section class="bg-slate-900/80 border border-slate-800 rounded-xl p-5 space-y-4">
+                    <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">Live Metadata Editor</h2>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <label for="meta-title" class="text-slate-400 font-medium">Page Title</label>
+                            <span id="title-count" class="font-mono text-slate-500">0 / 60</span>
+                        </div>
+                        <input id="meta-title" type="text" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <label for="meta-desc" class="text-slate-400 font-medium">Meta Description</label>
+                            <span id="desc-count" class="font-mono text-slate-500">0 / 160</span>
+                        </div>
+                        <textarea id="meta-desc" rows="3" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"></textarea>
+                    </div>
+
+                    <div>
+                        <label for="meta-url" class="block text-xs text-slate-400 font-medium mb-1">Canonical / Page URL</label>
+                        <input id="meta-url" type="url" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+                    </div>
+
+                    <div>
+                        <label for="meta-image" class="block text-xs text-slate-400 font-medium mb-1">Social Image URL (og:image - 1200x630 recommended)</label>
+                        <input id="meta-image" type="url" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+                    </div>
+
+                    <div>
+                        <label for="meta-site" class="block text-xs text-slate-400 font-medium mb-1">Site Name (og:site_name)</label>
+                        <input id="meta-site" type="text" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+                    </div>
+                </section>
+
+                <!-- SEO & OG Audit -->
+                <section class="bg-slate-900/80 border border-slate-800 rounded-xl p-5">
+                    <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300 mb-3">Quick Audit</h2>
+                    <ul id="audit-list" class="space-y-2 text-xs"></ul>
+                </section>
+
+                <!-- Generated HTML Meta Tags -->
+                <section class="bg-slate-900/80 border border-slate-800 rounded-xl p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">Generated Meta Tags</h2>
+                        <button
+                            type="button"
+                            id="copy-code-btn"
+                            class="px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 transition-colors"
+                        >
+                            Copy HTML
+                        </button>
+                    </div>
+                    <pre id="generated-code" class="bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs font-mono text-emerald-400 overflow-x-auto whitespace-pre-wrap break-all"></pre>
+                </section>
+            </div>
+
+            <!-- Right Column: Live Platform Previews -->
+            <div class="lg:col-span-7 space-y-6">
+                <!-- Google Search Preview -->
+                <section class="bg-slate-900/80 border border-slate-800 rounded-xl p-5">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Google Search</h2>
+                        <span class="text-xs text-slate-500 font-mono">Desktop SERP</span>
+                    </div>
+                    <div class="bg-white text-slate-900 rounded-lg p-5 max-w-2xl">
+                        <div class="flex items-center gap-2.5 mb-1.5">
+                            <div id="g-favicon" class="w-7 h-7 rounded-full bg-slate-200 flex items-center justify-center text-xs font-bold text-slate-600 uppercase shrink-0">M</div>
+                            <div class="min-w-0">
+                                <div id="g-site" class="text-sm text-slate-900 leading-tight truncate">MetaPeek</div>
+                                <div id="g-url" class="text-xs text-slate-600 truncate">https://example.com</div>
+                            </div>
+                        </div>
+                        <h3 id="g-title" class="text-xl text-[#1a0dab] hover:underline font-normal leading-snug mb-1 break-words">Page Title</h3>
+                        <p id="g-desc" class="text-sm text-[#4d5156] leading-relaxed line-clamp-2">Meta description preview appears here.</p>
+                    </div>
+                </section>
+
+                <!-- WhatsApp Preview -->
+                <section class="bg-slate-900/80 border border-slate-800 rounded-xl p-5">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">WhatsApp</h2>
+                        <span class="text-xs text-slate-500 font-mono">Chat Link Bubble</span>
+                    </div>
+                    <div class="bg-[#0b141a] rounded-lg p-4 max-w-md">
+                        <div class="bg-[#005c4b] rounded-lg p-1.5 text-white shadow">
+                            <div class="bg-[#025144] rounded-md overflow-hidden mb-1.5">
+                                <img id="wa-img" src="" alt="" class="w-full h-44 object-cover hidden" />
+                                <div class="p-2.5">
+                                    <div id="wa-title" class="text-sm font-semibold text-white leading-snug line-clamp-2">Page Title</div>
+                                    <div id="wa-desc" class="text-xs text-emerald-100/80 mt-0.5 line-clamp-2">Description</div>
+                                    <div id="wa-domain" class="text-[11px] text-emerald-200/70 mt-1">example.com</div>
+                                </div>
+                            </div>
+                            <div id="wa-link" class="text-xs text-[#53bdeb] underline px-1.5 pb-1 truncate">https://example.com</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Facebook & X Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Facebook Preview -->
+                    <section class="bg-slate-900/80 border border-slate-800 rounded-xl p-5">
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Facebook</h2>
+                            <span class="text-xs text-slate-500 font-mono">Feed Card</span>
+                        </div>
+                        <div class="bg-white rounded-lg overflow-hidden border border-slate-200">
+                            <div class="aspect-[1.91/1] bg-slate-200 relative overflow-hidden">
+                                <img id="fb-img" src="" alt="" class="w-full h-full object-cover hidden" />
+                                <div id="fb-placeholder" class="w-full h-full flex items-center justify-center text-xs text-slate-500">No og:image set</div>
+                            </div>
+                            <div class="bg-[#f2f3f5] p-3 border-t border-slate-200">
+                                <div id="fb-domain" class="text-[11px] uppercase text-slate-500 tracking-wide truncate">EXAMPLE.COM</div>
+                                <div id="fb-title" class="text-sm font-bold text-slate-900 leading-snug mt-0.5 line-clamp-2">Page Title</div>
+                                <div id="fb-desc" class="text-xs text-slate-600 mt-0.5 line-clamp-1">Description</div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- X (Twitter) Preview -->
+                    <section class="bg-slate-900/80 border border-slate-800 rounded-xl p-5">
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">X (Twitter)</h2>
+                            <span class="text-xs text-slate-500 font-mono">Large Card</span>
+                        </div>
+                        <div class="bg-black rounded-2xl overflow-hidden border border-slate-800">
+                            <div class="aspect-[1.91/1] bg-slate-900 relative overflow-hidden">
+                                <img id="x-img" src="" alt="" class="w-full h-full object-cover hidden" />
+                                <div id="x-placeholder" class="w-full h-full flex items-center justify-center text-xs text-slate-500">No twitter:image set</div>
+                                <div id="x-title-pill" class="absolute bottom-2.5 left-2.5 right-2.5">
+                                    <span id="x-title" class="inline-block bg-black/75 text-white text-xs font-medium px-2 py-1 rounded truncate max-w-full">Page Title</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="x-domain" class="text-xs text-slate-500 mt-2">From example.com</div>
+                    </section>
+                </div>
+
+                <!-- LinkedIn Preview -->
+                <section class="bg-slate-900/80 border border-slate-800 rounded-xl p-5">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">LinkedIn</h2>
+                        <span class="text-xs text-slate-500 font-mono">Post Share</span>
+                    </div>
+                    <div class="bg-white rounded-lg overflow-hidden border border-slate-200 max-w-xl">
+                        <div class="aspect-[1.91/1] bg-slate-200 relative overflow-hidden">
+                            <img id="li-img" src="" alt="" class="w-full h-full object-cover hidden" />
+                            <div id="li-placeholder" class="w-full h-full flex items-center justify-center text-xs text-slate-500">No og:image set</div>
+                        </div>
+                        <div class="bg-[#eef3f8] px-4 py-3 border-t border-slate-200">
+                            <div id="li-title" class="text-sm font-semibold text-slate-900 leading-snug line-clamp-2">Page Title</div>
+                            <div id="li-domain" class="text-xs text-slate-600 mt-1">example.com</div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const els = {
+            fetchForm: document.getElementById('fetch-form'),
+            urlInput: document.getElementById('url-input'),
+            fetchBtn: document.getElementById('fetch-btn'),
+            loadDemoBtn: document.getElementById('load-demo-btn'),
+            statusMsg: document.getElementById('status-msg'),
+            togglePasteBtn: document.getElementById('toggle-paste-btn'),
+            pasteBox: document.getElementById('paste-box'),
+            rawHtmlInput: document.getElementById('raw-html-input'),
+            parseHtmlBtn: document.getElementById('parse-html-btn'),
+
+            title: document.getElementById('meta-title'),
+            desc: document.getElementById('meta-desc'),
+            url: document.getElementById('meta-url'),
+            image: document.getElementById('meta-image'),
+            site: document.getElementById('meta-site'),
+
+            titleCount: document.getElementById('title-count'),
+            descCount: document.getElementById('desc-count'),
+            auditList: document.getElementById('audit-list'),
+            generatedCode: document.getElementById('generated-code'),
+            copyCodeBtn: document.getElementById('copy-code-btn')
+        };
+
+        function getDomain(rawUrl) {
+            try {
+                return new URL(rawUrl).hostname.replace(/^www\./, '');
+            } catch {
+                return 'example.com';
+            }
+        }
+
+        function resolveUrl(possibleRelative, baseUrl) {
+            if (!possibleRelative) return '';
+            try {
+                return new URL(possibleRelative, baseUrl || undefined).href;
+            } catch {
+                return possibleRelative;
+            }
+        }
+
+        function escapeAttr(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        function setPreviewImage(imgId, placeholderId, src) {
+            const img = document.getElementById(imgId);
+            const ph = placeholderId ? document.getElementById(placeholderId) : null;
+            if (src) {
+                img.src = src;
+                img.classList.remove('hidden');
+                if (ph) ph.classList.add('hidden');
+                img.onerror = () => {
+                    img.classList.add('hidden');
+                    if (ph) {
+                        ph.textContent = 'Image failed to load';
+                        ph.classList.remove('hidden');
+                    }
+                };
+            } else {
+                img.src = '';
+                img.classList.add('hidden');
+                if (ph) {
+                    ph.textContent = 'No image set';
+                    ph.classList.remove('hidden');
+                }
+            }
+        }
+
+        function updateUI() {
+            const title = els.title.value.trim() || 'Untitled Page';
+            const desc = els.desc.value.trim() || 'Add a meta description to control how search engines and social apps summarize this link.';
+            const url = els.url.value.trim() || 'https://example.com';
+            const image = els.image.value.trim();
+            const domain = getDomain(url);
+            const siteName = els.site.value.trim() || domain;
+
+            // Character counters
+            const tLen = els.title.value.trim().length;
+            const dLen = els.desc.value.trim().length;
+            els.titleCount.textContent = `${tLen} / 60`;
+            els.titleCount.className = `font-mono ${tLen > 60 ? 'text-amber-400' : 'text-slate-500'}`;
+            els.descCount.textContent = `${dLen} / 160`;
+            els.descCount.className = `font-mono ${dLen > 160 ? 'text-amber-400' : 'text-slate-500'}`;
+
+            // Google
+            document.getElementById('g-favicon').textContent = siteName.charAt(0) || 'M';
+            document.getElementById('g-site').textContent = siteName;
+            document.getElementById('g-url').textContent = url;
+            document.getElementById('g-title').textContent = title;
+            document.getElementById('g-desc').textContent = desc;
+
+            // WhatsApp
+            setPreviewImage('wa-img', null, image);
+            document.getElementById('wa-title').textContent = title;
+            document.getElementById('wa-desc').textContent = desc;
+            document.getElementById('wa-domain').textContent = domain;
+            document.getElementById('wa-link').textContent = url;
+
+            // Facebook
+            setPreviewImage('fb-img', 'fb-placeholder', image);
+            document.getElementById('fb-domain').textContent = domain.toUpperCase();
+            document.getElementById('fb-title').textContent = title;
+            document.getElementById('fb-desc').textContent = desc;
+
+            // X
+            setPreviewImage('x-img', 'x-placeholder', image);
+            document.getElementById('x-title').textContent = title;
+            document.getElementById('x-domain').textContent = `From ${domain}`;
+
+            // LinkedIn
+            setPreviewImage('li-img', 'li-placeholder', image);
+            document.getElementById('li-title').textContent = title;
+            document.getElementById('li-domain').textContent = domain;
+
+            // Audit checks
+            const checks = [
+                {
+                    ok: tLen >= 10 && tLen <= 60,
+                    label: tLen === 0 ? 'Missing <title> tag' : tLen > 60 ? `Title is ${tLen} chars (may truncate over 60)` : `Title length is optimal (${tLen} chars)`
+                },
+                {
+                    ok: dLen >= 50 && dLen <= 160,
+                    label: dLen === 0 ? 'Missing meta description' : dLen > 160 ? `Description is ${dLen} chars (may truncate over 160)` : `Description length is optimal (${dLen} chars)`
+                },
+                {
+                    ok: Boolean(image),
+                    label: image ? 'Social preview image (og:image) is configured' : 'Missing og:image (social cards will render without an image)'
+                },
+                {
+                    ok: url.startsWith('https://'),
+                    label: url.startsWith('https://') ? 'Uses HTTPS canonical URL' : 'URL should use HTTPS for reliable social scraping'
+                }
+            ];
+
+            els.auditList.innerHTML = checks.map(c => `
+                <li class="flex items-start gap-2 ${c.ok ? 'text-emerald-400' : 'text-amber-400'}">
+                    <span class="font-mono font-bold">${c.ok ? '[OK]' : '[!]'}</span>
+                    <span class="text-slate-300">${c.label}</span>
+                </li>
+            `).join('');
+
+            // Generated HTML
+            const snippet = [
+                `<title>${escapeAttr(title)}</title>`,
+                `<meta name="description" content="${escapeAttr(desc)}" />`,
+                ``,
+                `<!-- Open Graph / Facebook / WhatsApp / LinkedIn -->`,
+                `<meta property="og:type" content="website" />`,
+                `<meta property="og:url" content="${escapeAttr(url)}" />`,
+                `<meta property="og:site_name" content="${escapeAttr(siteName)}" />`,
+                `<meta property="og:title" content="${escapeAttr(title)}" />`,
+                `<meta property="og:description" content="${escapeAttr(desc)}" />`,
+                image ? `<meta property="og:image" content="${escapeAttr(image)}" />` : null,
+                ``,
+                `<!-- X / Twitter -->`,
+                `<meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}" />`,
+                `<meta name="twitter:url" content="${escapeAttr(url)}" />`,
+                `<meta name="twitter:title" content="${escapeAttr(title)}" />`,
+                `<meta name="twitter:description" content="${escapeAttr(desc)}" />`,
+                image ? `<meta name="twitter:image" content="${escapeAttr(image)}" />` : null
+            ].filter(line => line !== null).join('\n');
+
+            els.generatedCode.textContent = snippet;
+        }
+
+        function parseHtmlDocument(html, baseUrl) {
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const getMeta = (selectors) => {
+                for (const sel of selectors) {
+                    const el = doc.querySelector(sel);
+                    if (el && el.getAttribute('content')) {
+                        return el.getAttribute('content').trim();
+                    }
+                }
+                return '';
+            };
+
+            const title = getMeta(['meta[property="og:title"]', 'meta[name="twitter:title"]']) || (doc.querySelector('title')?.textContent?.trim() || '');
+            const desc = getMeta(['meta[property="og:description"]', 'meta[name="twitter:description"]', 'meta[name="description"]']);
+            const img = getMeta(['meta[property="og:image"]', 'meta[name="twitter:image"]']);
+            const site = getMeta(['meta[property="og:site_name"]']);
+            const canonical = doc.querySelector('link[rel="canonical"]')?.getAttribute('href') || getMeta(['meta[property="og:url"]']) || baseUrl;
+
+            els.title.value = title;
+            els.desc.value = desc;
+            els.url.value = resolveUrl(canonical, baseUrl) || baseUrl || '';
+            els.image.value = resolveUrl(img, baseUrl);
+            els.site.value = site || getDomain(els.url.value);
+
+            updateUI();
+        }
+
+        async function fetchUrlMetadata(targetUrl) {
+            els.fetchBtn.disabled = true;
+            els.fetchBtn.textContent = 'Fetching...';
+            els.statusMsg.textContent = 'Fetching HTML metadata...';
+            els.statusMsg.className = 'text-xs text-indigo-400';
+
+            const proxies = [
+                async (u) => {
+                    const r = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(u)}`);
+                    if (!r.ok) throw new Error('Proxy 1 failed');
+                    const data = await r.json();
+                    return data.contents;
+                },
+                async (u) => {
+                    const r = await fetch(`https://corsproxy.io/?${encodeURIComponent(u)}`);
+                    if (!r.ok) throw new Error('Proxy 2 failed');
+                    return await r.text();
+                }
+            ];
+
+            for (const proxy of proxies) {
+                try {
+                    const html = await proxy(targetUrl);
+                    if (html && html.length > 50) {
+                        parseHtmlDocument(html, targetUrl);
+                        els.statusMsg.textContent = `Loaded metadata from ${getDomain(targetUrl)}.`;
+                        els.statusMsg.className = 'text-xs text-emerald-400';
+                        els.fetchBtn.disabled = false;
+                        els.fetchBtn.textContent = 'Fetch Metadata';
+                        return;
+                    }
+                } catch (err) {
+                    console.warn(err);
+                }
+            }
+
+            els.statusMsg.textContent = 'Could not fetch this URL directly (the site may block proxies). Use "Paste raw HTML instead" to inspect it.';
+            els.statusMsg.className = 'text-xs text-amber-400';
+            els.fetchBtn.disabled = false;
+            els.fetchBtn.textContent = 'Fetch Metadata';
+        }
+
+        els.fetchForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const target = els.urlInput.value.trim();
+            if (target) fetchUrlMetadata(target);
+        });
+
+        els.togglePasteBtn.addEventListener('click', () => {
+            els.pasteBox.classList.toggle('hidden');
+        });
+
+        els.parseHtmlBtn.addEventListener('click', () => {
+            const raw = els.rawHtmlInput.value.trim();
+            if (!raw) return;
+            parseHtmlDocument(raw, els.urlInput.value.trim() || 'https://example.com');
+            els.statusMsg.textContent = 'Parsed metadata from pasted HTML.';
+            els.statusMsg.className = 'text-xs text-emerald-400';
+        });
+
+        els.loadDemoBtn.addEventListener('click', () => {
+            els.urlInput.value = 'https://abirboss8055.github.io/orderguard/';
+            els.title.value = 'OrderGuard | Anti-Fake-Order Plugin for WooCommerce';
+            els.desc.value = 'Lightweight WooCommerce protection against duplicate and fake orders. Locks customer IP and device temporarily until an admin updates the order status.';
+            els.url.value = 'https://abirboss8055.github.io/orderguard/';
+            els.image.value = 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1200&q=80';
+            els.site.value = 'OrderGuard';
+            els.statusMsg.textContent = 'Loaded example metadata. Edit any field to see live updates.';
+            els.statusMsg.className = 'text-xs text-slate-400';
+            updateUI();
+        });
+
+        els.copyCodeBtn.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(els.generatedCode.textContent);
+                els.copyCodeBtn.textContent = 'Copied';
+                els.copyCodeBtn.classList.add('bg-emerald-600', 'text-white');
+                setTimeout(() => {
+                    els.copyCodeBtn.textContent = 'Copy HTML';
+                    els.copyCodeBtn.classList.remove('bg-emerald-600', 'text-white');
+                }, 1500);
+            } catch (err) {
+                console.error(err);
+            }
+        });
+
+        [els.title, els.desc, els.url, els.image, els.site].forEach(input => {
+            input.addEventListener('input', updateUI);
+        });
+
+        // Initialize with example data
+        els.loadDemoBtn.click();
+    </script>
+</body>
+</html>
